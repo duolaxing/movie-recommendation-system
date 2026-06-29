@@ -1,0 +1,17 @@
+# 虚拟环境
+.venv/
+
+# IDE 配置
+.idea/
+
+# AI 工具配置
+.claude/
+.continue/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 翻译缓存（运行时自动生成）
+static/title_translation_cache.json
+static/tag_translation_cache.json

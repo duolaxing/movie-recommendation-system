@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>电影评分数据分析与可视化平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b1020;
+            color: #e6eefc;
+            overflow-x: hidden;
+        }
+        header {
+            padding: 15px 24px;
+            background: #111833;
+            border-bottom: 1px solid #1e2a52;
+            text-align: center;
+            position: relative;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+        header a {
+            position: absolute;
+            right: 24px;
+            top: 18px;
+            padding: 8px 16px;
+            background: #32c5ff;
+            color: #0b1020;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 0 10px rgba(50, 197, 255, 0.5);
+        }
+        .main-container {
+            display: grid;
+            grid-template-columns: 2.8fr 4.4fr 2.8fr;
+            grid-gap: 16px;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .kpi-container {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .kpi-card {
+            flex: 1;
+            background: rgba(17, 24, 51, 0.8);
+            border: 1px solid #1e2a52;
+            border-radius: 6px;
+            padding: 20px;
+            text-align: center;
+        }
+        .kpi-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #8c9bb5;
+        }
+        .kpi-card .value {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+            color: #32c5ff;
+            text-shadow: 0 0 10px rgba(50, 197, 255, 0.3);
+        }
+
+        .panel {
+            background: #111833;
+            border: 1px solid #1e2a52;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            min-height: 320px;
+            flex: 1;
+        }
+        .panel h2 {
+            font-size: 15px;
+            margin: 0 0 12px 0;
+            color: #9bb3ff;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+        .panel h2::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 14px;
+            background: #32c5ff;
+            margin-right: 8px;
+            border-radius: 2px;
+        }
+        .chart {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .center-large {
+            min-height: 400px;
+            flex: 1.2;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>电影评分数据分析与可视化平台</h1>
+    <a href="/recommend" style="position: absolute; right: 24px; top: 18px; padding: 8px 16px; background: #32c5ff; color: #0b1020; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px; box-shadow: 0 0 10px rgba(50,197,255,0.5);">🚀 进入个性化推荐系统</a>
+</header>
+
+<div class="main-container">
+    
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <h3>总电影数</h3>
+            <p class="value" id="kpi-movies">9,742</p>
+        </div>
+        <div class="kpi-card">
+            <h3>总用户数</h3>
+            <p class="value" id="kpi-users">610</p>
+        </div>
+        <div class="kpi-card">
+            <h3>总评分数</h3>
+            <p class="value" id="kpi-ratings">100,836</p>
+        </div>
+        <div class="kpi-card">
+            <h3>全局平均评分</h3>
+            <p class="value" id="kpi-avg">3.50</p>
+        </div>
+        <div class="kpi-card">
+            <h3>总标签数</h3>
+            <p class="value" id="kpi-tags">0</p>
+        </div>
+    </div>
+
+    
+    <div class="col-left" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="panel">
+            <h2>电影类型分布比例</h2>
+            <div id="chart-type-dist" class="chart"></div>
+        </div>
+        <div class="panel">
+            <h2>各类型平均评分</h2>
+            <div id="chart-type-rating" class="chart"></div>
+        </div>
+        <div class="panel">
+            <h2>高分与烂片的类型表现雷达图</h2>
+            <div id="chart-user-radar" class="chart"></div>
+        </div>
+    </div>
+
+    
+    <div class="col-center" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="panel center-large">
+            <h2>电影产业年度规模与质量趋势</h2>
+            <div id="chart-year-trend" class="chart"></div>
+        </div>
+        <div class="panel center-large">
+            <h2>电影热度与评分关联分析</h2>
+            <div id="chart-scatter-heat" class="chart"></div>
+        </div>
+        <div class="panel center-large">
+            <h2>标签 × 评分热力图</h2>
+            <div id="chart-heatmap-corr" class="chart"></div>
+        </div>
+    </div>
+
+    
+    <div class="col-right" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="panel">
+            <h2>标签词云</h2>
+            <div id="chart-tag-wordcloud" class="chart"></div>
+        </div>
+        <div class="panel">
+            <h2>热门高分电影 Top10</h2>
+            <div id="chart-top-movies" class="chart"></div>
+        </div>
+        <div class="panel">
+            <h2>用户评价活跃度分布</h2>
+            <div id="chart-user-activity" class="chart"></div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>
+

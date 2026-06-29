@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>混合电影推荐系统</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: radial-gradient(circle at top left, #172554 0, #0b1020 36%, #070b16 100%);
+            color: #e6eefc;
+            min-height: 100vh;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 24px;
+            background: rgba(17, 24, 51, 0.92);
+            border-bottom: 1px solid #1e2a52;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+        h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+        .login-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        input {
+            background: #0b1020;
+            border: 1px solid #27345f;
+            color: #e6eefc;
+            border-radius: 8px;
+            padding: 10px 12px;
+            outline: none;
+        }
+        input:focus { border-color: #32c5ff; box-shadow: 0 0 0 2px rgba(50, 197, 255, 0.15); }
+        button, .nav-link {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            color: #07111f;
+            background: linear-gradient(135deg, #32c5ff, #7dd3fc);
+            box-shadow: 0 0 16px rgba(50, 197, 255, 0.25);
+        }
+        button.secondary { background: #1e2a52; color: #c9d7ff; box-shadow: none; border: 1px solid #2c3b70; }
+        .layout {
+            display: grid;
+            grid-template-columns: 280px minmax(460px, 1fr) 320px;
+            gap: 16px;
+            padding: 16px;
+        }
+        .panel {
+            background: rgba(17, 24, 51, 0.88);
+            border: 1px solid #1e2a52;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+        }
+        .panel h2 { margin: 0 0 14px 0; font-size: 16px; color: #9bb3ff; }
+        .hint { color: #8c9bb5; font-size: 13px; line-height: 1.6; }
+        .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .chip {
+            padding: 7px 10px;
+            border: 1px solid #2c3b70;
+            border-radius: 999px;
+            color: #c9d7ff;
+            background: #0e1731;
+            cursor: pointer;
+            font-size: 13px;
+            user-select: none;
+        }
+        .chip.active { color: #061019; background: #32c5ff; border-color: #32c5ff; }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .summary-card { background: #0e1731; border: 1px solid #20305d; border-radius: 12px; padding: 12px; }
+        .summary-card .label { color: #8c9bb5; font-size: 12px; }
+        .summary-card .value { color: #32c5ff; font-size: 18px; font-weight: 800; margin-top: 6px; }
+        .movie-list { display: grid; gap: 12px; }
+        .movie-card {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            background: #0e1731;
+            border: 1px solid #20305d;
+            border-radius: 14px;
+            padding: 12px;
+        }
+        .movie-title { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+        .meta, .reason { color: #a8b6d8; font-size: 13px; line-height: 1.55; }
+        .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+        .badge { background: #16234a; color: #bdd3ff; border-radius: 6px; padding: 4px 7px; font-size: 12px; }
+        .score { color: #facc15; font-weight: 800; }
+        .bar-row { margin: 12px 0; }
+        .bar-label { display: flex; justify-content: space-between; color: #a8b6d8; font-size: 13px; margin-bottom: 5px; }
+        .bar-track { height: 8px; background: #0b1020; border-radius: 999px; overflow: hidden; }
+        .bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #32c5ff, #a78bfa); }
+        .empty { color: #8c9bb5; text-align: center; padding: 40px 0; }
+        @media (max-width: 1100px) {
+            .layout { grid-template-columns: 1fr; }
+            header { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>基于用户状态识别的混合推荐系统</h1>
+    </div>
+    <div class="login-bar">
+        <input id="user-id" type="text" placeholder="输入 user_id 登录" />
+        <button id="login-btn">登录推荐</button>
+        <button id="anonymous-btn" class="secondary">匿名访问</button>
+        <select id="quick-user-select" style="background:#0b1020;border:1px solid #27345f;color:#e6eefc;border-radius:8px;padding:10px 8px;outline:none;font-size:13px;">
+            <option value="">快速测试用户</option>
+        </select>
+        <a class="nav-link" href="/dashboard">返回大屏</a>
+    </div>
+</header>
+
+<main class="layout">
+    <aside class="panel">
+        <h2>类型选择</h2>
+        <div id="genre-options" class="chip-group"></div>
+        <h2>标签选择</h2>
+        <div id="tag-options" class="chip-group"></div>
+        <button id="refresh-btn">刷新推荐</button>
+    </aside>
+
+    <section class="panel">
+        <h2>Top-10 推荐电影</h2>
+        <div class="summary">
+            <div class="summary-card"><div class="label">用户状态</div><div class="value" id="state-label">-</div></div>
+            <div class="summary-card"><div class="label">是否使用 ALS</div><div class="value" id="als-label">-</div></div>
+            <div class="summary-card"><div class="label">候选电影数</div><div class="value" id="candidate-count">-</div></div>
+        </div>
+        <div id="movie-list" class="movie-list"><div class="empty">正在加载推荐...</div></div>
+    </section>
+
+    <aside class="panel">
+        <h2>推荐解释与用户画像</h2>
+        <div id="state-desc" class="hint">等待推荐结果。</div>
+        <div id="profile-box" class="hint" style="margin-top: 14px;"></div>
+        <h2 style="margin-top: 18px;">特征贡献权重</h2>
+        <div id="weight-box"></div>
+        <h2 style="margin-top: 18px;">召回来源</h2>
+        <div id="source-box" class="hint"></div>
+    </aside>
+</main>
+
+<script src="{{ url_for('static', filename='recommend.js') }}"></script>
+</body>
+</html>
